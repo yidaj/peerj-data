@@ -1,0 +1,74 @@
+---
+title: "Algae LI"
+output: html_document
+date: "2025-03-17"
+---
+
+```{r}
+library(readr)
+library(viridis)
+library(ggplot2)
+library(dplyr)
+
+#load file
+algae <- read_csv("alage cover.csv")
+
+#Convert variables to a factors and numeric
+algae$species <- as.factor (algae$species)
+algae$treatment <- as.factor (algae$treatment)
+algae$size <- as.factor (algae$size)
+
+#means and sd
+std <- function(x) sd(x)/sqrt(length(x))
+
+
+#calculate means, SEM
+algae_species <- algae %>% group_by(species) %>% summarise(Avg= mean(proportion_algae), Stdev= sd(proportion_algae), SEM = std(proportion_algae))
+algae_species
+
+#organise species categories
+algae_species$species <- factor(algae_species$species, levels = c("Porites lutea", "Pocillopora acuta"))
+
+
+#plot species
+algae_barplot <- ggplot(algae_species) +
+  geom_col(aes(x = species, y = Avg, fill = species), 
+           position = position_dodge(width = 0.7), color = "black", width = 0.6) +
+  geom_errorbar(aes(x = species, ymin = Avg - SEM, ymax = Avg + SEM, group = species),
+                position = position_dodge(width = 0.7), width = 0.2) +
+  labs(x = "Species", y = "Proportion of algae on fragments") +
+      scale_x_discrete(labels = c(
+    expression(italic("Porites lutea")),
+    expression(italic("Pocillopora acuta"))
+  )) +
+  scale_fill_discrete(labels = c(
+    expression(italic("Porites lutea")),
+    expression(italic("Pocillopora acuta"))
+  )) +
+  theme(
+    axis.text = element_text(color = "black"),
+    axis.title = element_text(color = "black"),
+    panel.grid = element_blank(),
+    panel.border = element_rect(color = "black", linewidth = 1, fill = NA),
+    panel.background = element_blank(),
+    plot.background = element_blank(),
+    axis.line = element_line(color = "black"),
+    axis.ticks = element_line(color = "black"),
+    legend.position = "right",
+    legend.title = element_text(color = "black"),
+    legend.text = element_text(color = "black")
+  )
+
+algae_barplot
+
+#statistical analysis
+anova <- aov(proportion_algae ~ species, data = algae)
+anova
+summary(anova)
+
+
+# save pdf
+ggsave("algae_plot.pdf", width = 8, height = 6, algae_barplot, device = cairo_pdf)
+```
+
+
